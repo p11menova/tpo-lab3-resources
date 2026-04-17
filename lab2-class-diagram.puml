@@ -1,0 +1,134 @@
+@startuml lab2-classes
+!theme plain
+title Лабораторная №2 — система функций (BigDecimal)
+
+package "computation" {
+  class ComputationContext <<Value>> {
+    + MathContext mathContext
+    + BigDecimal epsilon
+    + getMathContext() : MathContext
+    + getEpsilon() : BigDecimal
+  }
+  class FunctionUndefinedException
+}
+
+package "series" {
+  class BigDecimalSeries <<final>> {
+    + {static} sin(x, ctx) : BigDecimal
+    + {static} cos(x, ctx) : BigDecimal
+    + {static} ln(x, ctx) : BigDecimal
+    + {static} ln2Constant(mc, eps) : BigDecimal
+    + {static} ln10Constant(mc, eps) : BigDecimal
+  }
+}
+
+package "modules (интерфейсы)" {
+  interface SinModule
+  interface CosModule
+  interface LnModule
+  interface CscModule
+  interface CotModule
+  interface Log2Module
+  interface Log10Module
+}
+
+package "modules.real" {
+  class RealSinModule
+  class RealCosModule
+  class RealLnModule
+  class RealCscModule
+  class RealCotModule
+  class RealLog2Module
+  class RealLog10Module
+}
+
+package "modules.stub" {
+  class TabularLookup
+  class Lab2StubTables <<final>>
+  class StubSinModule
+  class StubCosModule
+  class StubLnModule
+  class StubCscModule
+  class StubCotModule
+  class StubLog2Module
+  class StubLog10Module
+}
+
+class NegativeBranchFunction {
+  + evaluate(x, ctx) : BigDecimal
+}
+
+class PositiveBranchFunction {
+  + evaluate(x, ctx) : BigDecimal
+}
+
+class Lab2SystemFunction {
+  + evaluate(x, ctx) : BigDecimal
+}
+
+class Lab2ModuleSystemFactory <<final>> {
+  + {static} allStubs() : Lab2SystemFunction
+  + {static} allReal() : Lab2SystemFunction
+  + {static} realTrigStubsLog() : Lab2SystemFunction
+  + {static} stubsTrigRealLog() : Lab2SystemFunction
+}
+
+class Lab2CsvWriter {
+  + write(path, from, to, step, system, ctx) : void
+}
+
+RealSinModule ..|> SinModule
+RealCosModule ..|> CosModule
+RealLnModule ..|> LnModule
+RealCscModule ..|> CscModule
+RealCotModule ..|> CotModule
+RealLog2Module ..|> Log2Module
+RealLog10Module ..|> Log10Module
+
+StubSinModule ..|> SinModule
+StubCosModule ..|> CosModule
+StubLnModule ..|> LnModule
+StubCscModule ..|> CscModule
+StubCotModule ..|> CotModule
+StubLog2Module ..|> Log2Module
+StubLog10Module ..|> Log10Module
+
+RealSinModule --> BigDecimalSeries
+RealCosModule --> BigDecimalSeries
+RealLnModule --> BigDecimalSeries
+RealCscModule --> SinModule
+RealCotModule --> CosModule
+RealCotModule --> SinModule
+RealLog2Module --> LnModule
+RealLog2Module --> BigDecimalSeries
+RealLog10Module --> LnModule
+RealLog10Module --> BigDecimalSeries
+
+NegativeBranchFunction --> CscModule
+NegativeBranchFunction --> CotModule
+NegativeBranchFunction --> CosModule
+PositiveBranchFunction --> Log2Module
+PositiveBranchFunction --> Log10Module
+PositiveBranchFunction --> LnModule
+
+Lab2SystemFunction --> NegativeBranchFunction
+Lab2SystemFunction --> PositiveBranchFunction
+
+Lab2ModuleSystemFactory ..> Lab2SystemFunction
+Lab2CsvWriter ..> Lab2SystemFunction
+Lab2CsvWriter ..> ComputationContext
+
+StubSinModule --> TabularLookup
+Lab2StubTables ..> TabularLookup : загрузка **lab2/stubs/*.csv**
+
+note bottom of TabularLookup
+  **fromCsv(Path)** / **fromClasspathResource(...)**
+  UTF-8; разделитель **;**; комментарии **#**
+end note
+
+note right of BigDecimalSeries
+  Базовые sin, cos, ln — только ряды.
+  log_2 / log_10 — не здесь, а в модулях через ln.
+end note
+
+@enduml
